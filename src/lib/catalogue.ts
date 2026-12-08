@@ -6,7 +6,9 @@
  * These are historical listings, not live prices, stock or roast availability.
  * Nothing here is a price, stock level, tasting note, origin or certification.
  */
-import bagPhoto from '../assets/jada/bag-500g-kraft.webp'
+import bag250 from '../assets/bag-250g.svg'
+import bag500 from '../assets/bag-500g.svg'
+import bag1kg from '../assets/bag-1kg.svg'
 import tablePhoto from '../assets/jada/coffee-at-the-table.webp'
 import holdingPhoto from '../assets/jada/holding-250g-bag.webp'
 import logo from '../assets/jada/jada-logo.png'
@@ -33,6 +35,11 @@ export interface SizeVariant {
   marking: string
   /** Sizes 250g, 500g and 1kg appear in published listings for Jada Coffee. */
   confirmed: Confirmation
+  /**
+   * Concept packaging illustration for this size (no Jada label). Width and height are the
+   * drawing's proportions; `scale` is its height relative to the 1kg bag on the counter.
+   */
+  bag: { src: string; width: number; height: number; scale: number }
   /** Roasts listed for this size. Only the 500g bag had roasts listed (medium, dark). */
   roasts: RoastId[]
   /** Prices are deliberately absent until Jada supplies them. */
@@ -65,21 +72,25 @@ export const roasts: RoastOption[] = [
 ]
 
 export const sizes: SizeVariant[] = [
-  { id: '250g', label: '250g', grams: 250, marking: '250g', confirmed: 'published', roasts: [], price: null },
-  { id: '500g', label: '500g', grams: 500, marking: '500g', confirmed: 'published', roasts: ['medium', 'dark'], price: null },
-  { id: '1kg', label: '1kg', grams: 1000, marking: '1kg', confirmed: 'published', roasts: [], price: null },
+  {
+    id: '250g', label: '250g', grams: 250, marking: '250g', confirmed: 'published', roasts: [], price: null,
+    bag: { src: bag250, width: 230, height: 300, scale: 0.67 },
+  },
+  {
+    id: '500g', label: '500g', grams: 500, marking: '500g', confirmed: 'published', roasts: ['medium', 'dark'], price: null,
+    bag: { src: bag500, width: 240, height: 380, scale: 0.84 },
+  },
+  {
+    id: '1kg', label: '1kg', grams: 1000, marking: '1kg', confirmed: 'published', roasts: [], price: null,
+    bag: { src: bag1kg, width: 310, height: 450, scale: 1 },
+  },
 ]
 
 export const product = {
   brand: 'Jada Coffee',
   name: 'Roasted Ugandan coffee',
-  /** The only verified bag photo is the 500g kraft bag. It is shown for every size. */
-  image: {
-    src: bagPhoto,
-    alt: 'Jada Coffee UG kraft coffee bag with the striped cup logo label',
-    status: 'supplied',
-  } satisfies ProductImage,
-  photoSize: '500g' as SizeId,
+  /** Alt text for the per-size concept bag illustrations. */
+  bagAlt: 'Illustrated coffee bag marked Concept packaging, drawn to suggest the size. Not Jada packaging.',
 }
 
 export const logoImage: ProductImage = { src: logo, alt: 'Jada Coffee', status: 'supplied' }

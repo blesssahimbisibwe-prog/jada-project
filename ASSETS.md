@@ -7,7 +7,7 @@ Pages subpath. Asset requests for Jada are in the README.
 | File | What it shows | Source | Photographer / author | Licence or permission | Used in |
 | --- | --- | --- | --- | --- | --- |
 | `src/assets/jada/jada-logo.png` | Jada Coffee logo, cropped (no tagline or flag), white made transparent | Supplied by the requester (`55777.jpg`) | Jada Coffee | Supplied as Jada material. **Jada's written approval needed before launch.** | Header |
-| `src/assets/jada/bag-500g-kraft.webp` | 500g kraft bag, cut out from the supplied bag and gift-bag photo | Supplied by the requester (`55773.jpg`) | Not stated | Supplied. **Approval needed.** 217×471 px only. | Coffee Counter, every size |
+| `src/assets/bag-250g.svg`, `bag-500g.svg`, `bag-1kg.svg` | Flat kraft bag illustrations marked "Concept packaging" and "Illustration", drawn in proportion to each other (1kg widest and tallest, 250g about two thirds the height) | Drawn for this concept | This project | Ours. No Jada logo or label. The weight is set on the label by the page. | Coffee Counter |
 | `src/assets/jada/holding-250g-bag.webp` | A woman holding a 250g Jada bag | Supplied by the requester (`55774.jpg`) | Not stated | Supplied. **Approval and consent of the person pictured needed.** | Coffee Sessions |
 | `src/assets/jada/coffee-at-the-table.webp` | A woman tasting coffee beside a black Jada bag | Supplied by the requester (`55775.jpg`) | Not stated | Supplied. **Approval and consent of the person pictured needed.** | Jada for Business |
 | `src/assets/beans/medium-roast.webp` | Close-up of roasted beans on a wooden spoon (540×180 crop) | [Coffee Roast Levels 4 - The Home Roaster Color Chart](https://commons.wikimedia.org/wiki/File:Coffee_Roast_Levels_4_-_The_Home_Roaster_Color_Chart.jpg), Wikimedia Commons (from ineedcoffee.com/00/roasts/), taken 2011-08-19 | Michael Allen Smith, Seattle, USA | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/). Cropped and recompressed; the crop is shared under the same licence. Credited on the page. | Roast strip, "Medium" |
@@ -19,12 +19,12 @@ The bean photos are illustrative stock images. They are not Jada's beans and not
 comparison; the page says so under the strip. Levels 4 and 8 were chosen because they share the same
 spoon, angle and light, so the crossfade changes the roast colour and little else.
 
-The supplied gift-bag photo (`55773.jpg`) is kept as the source of the bag cut-out but is no longer shown
-on its own.
+The supplied bag photo (`55773.jpg`) is no longer used: at the requester's preference the counter shows
+drawn bags scaled to each size, with the real logo kept in the header.
 
 Fonts: Sora and Urbanist (SIL Open Font License 1.1), self-hosted from the `@fontsource-variable` packages.
 
 ## Not generated on purpose
 
 Jada labels were not redrawn or generated: a made-up label shown as real packaging would misrepresent
-the product. Missing size photos reuse the 500g photo, and the hamper is a labelled illustration.
+the product. The counter bags and the hamper are labelled illustrations.

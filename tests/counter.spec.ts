@@ -147,8 +147,12 @@ test('roast only for the listed 500g bag; strip crossfades without moving contro
   await radio(counter, 'Medium').check()
   await expectStrip(page, 'medium')
 
+  const h500 = (await page.getByTestId('bag-image').boundingBox())!.height
   await radio(counter, '1kg').check()
   await expectBag(page, '1kg')
+  // Bags are drawn to scale: 1kg is taller than 500g.
+  const h1kg = (await page.getByTestId('bag-image').boundingBox())!.height
+  expect(h1kg).toBeGreaterThan(h500)
   await expect(radio(counter, 'Dark')).toBeDisabled()
   expect(await review.boundingBox()).toEqual(before)
 })

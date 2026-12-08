@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 310 450" role="img" aria-label="Concept packaging illustration">
+<!-- Concept packaging illustration. Replace with an approved Jada pack shot. -->
+<path d="M6 45 H304 L308 440 Q308 450 298 450 H12 Q2 450 2 440 Z" fill="#C9A074"/>
+<path d="M6 45 H37 L33 450 H12 Q2 450 2 440 Z" fill="#B48A5F"/>
+<path d="M273 45 H304 L308 440 Q308 450 298 450 H277 Z" fill="#D6B48D"/>
+<rect x="6" y="0" width="298" height="45" fill="#D6B48D"/>
+<line x1="10" y1="25" x2="300" y2="25" stroke="#A57A50" stroke-width="1.2" stroke-dasharray="2 3"/>
+<line x1="6" y1="45" x2="304" y2="45" stroke="#A57A50" stroke-width="1"/>
+<path d="M304 14 l-6 4 l6 4 Z" fill="#F3EBDE"/>
+<line x1="12" y1="61" x2="298" y2="61" stroke="#A57A50" stroke-width="2"/>
+<circle cx="155.0" cy="101" r="11" fill="#B48A5F"/>
+<circle cx="155.0" cy="101" r="4" fill="#A57A50"/>
+<rect x="62" y="189" width="186" height="189" fill="#F3EBDE"/>
+<rect x="62" y="189" width="186" height="189" fill="none" stroke="#2E201A" stroke-width="1"/>
+<rect x="62" y="189" width="186" height="13" fill="#C8202C"/>
+<text x="155.0" y="227" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="12.4" letter-spacing="1.5" fill="#2E201A">CONCEPT PACKAGING</text>
+<line x1="90" y1="240" x2="220" y2="240" stroke="#2E201A" stroke-width="1"/>
+<line x1="90" y1="344" x2="220" y2="344" stroke="#2E201A" stroke-width="1" opacity=".35"/>
+<text x="155.0" y="363" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="9.9" letter-spacing="1" fill="#6B5A50">ILLUSTRATION</text>
+</svg>

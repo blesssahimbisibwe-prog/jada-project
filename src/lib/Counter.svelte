@@ -75,9 +75,15 @@
       <div class="bag-box">
         <div class="rise">
           {#key current.id}
-            <figure class="bag" in:fly={{ y: 18, duration: dur(320), easing: cubicOut }} out:fade={{ duration: dur(140) }}>
-              <img src={product.image.src} alt={product.image.alt} width="217" height="471" data-testid="bag-image" />
-              <figcaption class="ticket"><span class="visually-hidden">Selected size: </span><span data-testid="bag-weight">{current.label}</span></figcaption>
+            <figure
+              class="bag"
+              style:--scale={current.bag.scale}
+              style:--ratio={current.bag.width / current.bag.height}
+              in:fly={{ y: 18, duration: dur(320), easing: cubicOut }}
+              out:fade={{ duration: dur(140) }}
+            >
+              <img src={current.bag.src} alt={product.bagAlt} width={current.bag.width} height={current.bag.height} data-testid="bag-image" />
+              <figcaption class="bag-weight"><span class="visually-hidden">Selected size: </span><span data-testid="bag-weight">{current.label}</span></figcaption>
             </figure>
           {/key}
         </div>
@@ -215,7 +221,7 @@
   .bag-box {
     position: relative;
     height: min(calc(100% - 64px), 540px);
-    aspect-ratio: 217 / 471;
+    aspect-ratio: 0.75;
     margin-bottom: 36px;
     /* Clip only below the shelf line so the bag can rise from behind it. */
     clip-path: inset(-100vmax -100vmax -10px -100vmax);
@@ -236,11 +242,16 @@
     }
   }
 
+  /* Bags are drawn to scale with each other: 1kg fills the box, 250g is about two thirds as tall. */
   .bag {
     grid-area: 1 / 1;
     margin: 0;
     position: relative;
     align-self: end;
+    justify-self: center;
+    height: calc(var(--scale) * 100%);
+    aspect-ratio: var(--ratio);
+    container-type: inline-size;
   }
 
   /* Soft contact shadow on the shelf (solid colour, blurred; no gradient). */
@@ -259,21 +270,21 @@
   .bag img {
     position: relative;
     width: 100%;
-    height: auto;
+    height: 100%;
   }
 
-  .ticket {
+  /* Weight printed on the illustration's label. */
+  .bag-weight {
     position: absolute;
-    right: -78px;
-    bottom: 0;
-    background: var(--ink);
-    color: var(--ivory);
+    left: 50%;
+    top: 65%;
+    transform: translate(-50%, -50%);
     font-family: var(--display);
     font-weight: 800;
-    font-size: clamp(1.1rem, 2.2vw, 1.5rem);
-    letter-spacing: -0.02em;
-    padding: 6px 12px;
-    line-height: 1.1;
+    font-size: 15cqw;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--ink);
   }
 
   .shelf {
@@ -405,7 +416,7 @@
     }
     .stage {
       order: 2;
-      height: 222px;
+      height: 252px;
     }
     .sizes {
       order: 3;
@@ -431,17 +442,12 @@
     }
 
     .bag-box {
-      height: 190px;
+      height: 226px;
       margin-bottom: 16px;
     }
     .shelf {
       bottom: 16px;
       right: -100vw;
-    }
-    .ticket {
-      right: -64px;
-      font-size: 1rem;
-      padding: 4px 9px;
     }
     .chips legend,
     .field-label {
@@ -466,6 +472,9 @@
     }
     .strip-frame {
       aspect-ratio: 5 / 1;
+    }
+    .strip figcaption {
+      font-size: 0.66rem;
     }
     .review {
       min-width: 0;
