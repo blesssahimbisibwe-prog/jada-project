@@ -1,25 +1,25 @@
 <script lang="ts">
   import { slide } from 'svelte/transition'
-  import { giftBagImage, hamperImage, sizes, type SizeId } from './catalogue'
+  import { hamperImage, sizes, type SizeId } from './catalogue'
   import { ui, type GiftMode } from './state.svelte'
   import { dur } from './motion'
 
   const occasions = ['Year-end thank you', 'Client appreciation', 'Staff celebration', 'Conference or event', 'Other'] as const
-  const singleOccasions = ['Birthday', 'Thank you', 'Welcome home', 'Just because'] as const
+  const singleOccasions = ['Birthday', 'Thank you', 'Welcome', 'Just because'] as const
   const quantityPresets = [10, 30, 50, 100] as const
 
-  // Single gift
+  // Send a gift
   let singleOccasion = $state<string>('Thank you')
   let singleSize = $state<SizeId>('500g')
   let singleNote = $state('')
+  let singleReviewed = $state(false)
 
-  // Team or clients
+  // Gift a team
   let occasion = $state<string>('')
   let quantity = $state<number | null>(null)
   let dateNeeded = $state('')
   let teamSize = $state<SizeId>('250g')
-  let exampleLoaded = $state(false)
-
+  let teamReviewed = $state(false)
   let editedQuote = $state<string | null>(null)
 
   const minDate = new Date().toISOString().slice(0, 10)
@@ -41,20 +41,17 @@
   }
 
   function loadExample() {
-    ui.giftMode = 'team'
     occasion = 'Year-end thank you'
     quantity = 30
     dateNeeded = exampleDate()
     teamSize = '250g'
     editedQuote = null
-    exampleLoaded = true
+    teamReviewed = true
   }
-
-  const teamReady = $derived(Boolean(occasion && quantity && quantity > 0 && dateNeeded))
 
   const generatedQuote = $derived(
     [
-      'Hamper quote request (draft, not sent)',
+      'Hamper enquiry (draft, not sent)',
       '',
       `Occasion: ${occasion || 'Not chosen'}`,
       `Number of hampers: ${quantity ?? 'Not chosen'}`,
@@ -69,12 +66,12 @@
     ].join('\n'),
   )
 
-  // Keep the editable quote in step with the form until the visitor edits it.
+  // The editable quote follows the form until the visitor edits it.
   const quoteText = $derived(editedQuote ?? generatedQuote)
 
   const singleSummary = $derived(
     [
-      'Gift request (draft, not sent)',
+      'Gift enquiry (draft, not sent)',
       '',
       `Occasion: ${singleOccasion}`,
       `Hamper: one hamper with a ${singleSize} bag`,
@@ -87,46 +84,23 @@
 
 <section id="gifting" class="section" aria-labelledby="gifting-title">
   <div class="wrap">
-    <div class="head">
-      <div>
-        <p class="eyebrow">Gifting</p>
-        <h2 id="gifting-title" class="section-title">Give Ugandan coffee.</h2>
-        <p class="lede">One hamper for one person, or thirty for the clients who kept you busy this year.</p>
-      </div>
-    </div>
+    <h2 id="gifting-title" class="section-title">Give Ugandan coffee.</h2>
+    <p class="lede">For one person or a whole team.</p>
 
     <div class="grid">
-      <div class="visuals">
-        <figure class="hamper">
-          <img src={hamperImage.src} alt={hamperImage.alt} width="480" height="360" loading="lazy" data-testid="hamper-image" />
-          <figcaption>
-            <span class="tag">Illustrative arrangement</span>
-            An open hamper drawn for this concept. Contents are not confirmed; Jada would confirm what goes in each hamper.
-          </figcaption>
-        </figure>
-        <figure class="giftbag">
-          <img src={giftBagImage.src} alt={giftBagImage.alt} width="495" height="619" loading="lazy" data-testid="giftbag-image" />
-          <figcaption>
-            <span class="tag ink">Jada photo</span>
-            Jada's red gift bag and kraft bag. A photo of an actual open hamper is still needed.
-          </figcaption>
-        </figure>
-      </div>
+      <figure class="hamper">
+        <img src={hamperImage.src} alt={hamperImage.alt} width="480" height="360" loading="lazy" data-testid="hamper-image" />
+        <figcaption>Illustrative hamper</figcaption>
+      </figure>
 
       <div class="flow">
         <div class="paths" role="group" aria-label="Choose a gifting path">
-          <button type="button" class="path" aria-pressed={ui.giftMode === 'single'} onclick={() => setMode('single')}>
-            <strong>Send a gift</strong>
-            <span>One hamper for one person</span>
-          </button>
-          <button type="button" class="path" aria-pressed={ui.giftMode === 'team'} onclick={() => setMode('team')}>
-            <strong>Gift a team or clients</strong>
-            <span>Several hampers, one request</span>
-          </button>
+          <button type="button" class="path" aria-pressed={ui.giftMode === 'single'} onclick={() => setMode('single')}>Send a gift</button>
+          <button type="button" class="path" aria-pressed={ui.giftMode === 'team'} onclick={() => setMode('team')}>Gift a team</button>
         </div>
 
         {#if ui.giftMode === 'single'}
-          <div class="panel" in:slide={{ duration: dur(220) }}>
+          <div class="panel" data-testid="single-panel" in:slide={{ duration: dur(220) }}>
             <fieldset class="chips">
               <legend>Occasion</legend>
               {#each singleOccasions as o (o)}
@@ -140,20 +114,25 @@
               {/each}
             </fieldset>
             <div class="field">
-              <label class="field-label" for="single-note">Note you would like included (optional)</label>
-              <input id="single-note" class="input" type="text" maxlength="120" bind:value={singleNote} placeholder="Subject to Jada confirming notes are possible" />
+              <label class="field-label" for="single-note">Note to include (optional)</label>
+              <input id="single-note" class="input" type="text" maxlength="120" bind:value={singleNote} />
             </div>
-            <div class="slip" data-testid="single-summary">
-              <p class="message-preview">{singleSummary}</p>
-            </div>
-            <p class="fine">Draft only. Nothing is sent and no delivery is promised.</p>
+
+            {#if !singleReviewed}
+              <button type="button" class="btn primary" onclick={() => (singleReviewed = true)}>Review gift enquiry</button>
+            {:else}
+              <div class="summary" transition:slide={{ duration: dur(220) }}>
+                <div class="slip" data-testid="single-summary">
+                  <p class="message-preview">{singleSummary}</p>
+                </div>
+                <p class="fine">Draft only. Nothing is sent.</p>
+                <button type="button" class="btn quiet" onclick={() => (singleReviewed = false)}>Hide summary</button>
+              </div>
+            {/if}
           </div>
         {:else}
-          <div class="panel" in:slide={{ duration: dur(220) }}>
-            <div class="example-row">
-              <button type="button" class="btn primary" onclick={loadExample}>Try a 30-hamper example</button>
-              {#if exampleLoaded}<span class="fine" role="status">Example filled in. Change anything below.</span>{/if}
-            </div>
+          <div class="panel" data-testid="team-panel" in:slide={{ duration: dur(220) }}>
+            <button type="button" class="btn example" onclick={loadExample}>Try a 30-hamper example</button>
 
             <fieldset class="chips">
               <legend>Occasion</legend>
@@ -170,7 +149,7 @@
             </fieldset>
             <div class="row2">
               <div class="field">
-                <label class="field-label" for="team-qty-exact">Or an exact number</label>
+                <label class="field-label" for="team-qty-exact">Exact number</label>
                 <input
                   id="team-qty-exact"
                   class="input"
@@ -199,23 +178,23 @@
               {/each}
             </fieldset>
 
-            <div class="quote">
-              <div class="quote-head">
-                <label class="field-label" for="quote-text">Quote summary (editable)</label>
-                {#if !teamReady}<span class="tag ink">Add occasion, number and date</span>{/if}
+            {#if !teamReviewed}
+              <button type="button" class="btn primary" onclick={() => (teamReviewed = true)}>Review gift enquiry</button>
+            {:else}
+              <div class="summary" transition:slide={{ duration: dur(220) }}>
+                <label class="field-label" for="quote-text">Enquiry summary (editable)</label>
+                <textarea
+                  id="quote-text"
+                  class="input quote-text"
+                  rows="13"
+                  value={quoteText}
+                  oninput={(e) => (editedQuote = (e.currentTarget as HTMLTextAreaElement).value)}
+                  data-testid="quote-text"
+                ></textarea>
+                <p class="fine">Draft only. Nothing is sent.</p>
+                <button type="button" class="btn quiet" onclick={() => (teamReviewed = false)}>Hide summary</button>
               </div>
-              <textarea
-                id="quote-text"
-                class="input quote-text"
-                rows="13"
-                value={quoteText}
-                oninput={(e) => (editedQuote = (e.currentTarget as HTMLTextAreaElement).value)}
-                data-testid="quote-text"
-              ></textarea>
-              <p class="fine">
-                Draft only. Nothing is sent. Custom packaging, branded notes and delivery depend on Jada's confirmation.
-              </p>
-            </div>
+            {/if}
           </div>
         {/if}
       </div>
@@ -232,17 +211,10 @@
     align-items: start;
   }
 
-  .visuals {
+  .hamper {
+    margin: 0;
     position: sticky;
     top: 90px;
-    display: grid;
-    grid-template-columns: 1.5fr 1fr;
-    gap: 16px;
-    align-items: end;
-  }
-
-  figure {
-    margin: 0;
   }
 
   .hamper img {
@@ -251,20 +223,10 @@
     background: var(--ivory-deep);
   }
 
-  .giftbag img {
-    width: 100%;
-    height: auto;
-    mix-blend-mode: multiply;
-  }
-
   figcaption {
-    margin-top: 12px;
-    font-size: 0.88rem;
+    margin-top: 8px;
+    font-size: 0.78rem;
     color: var(--ink-soft);
-    display: flex;
-    gap: 10px;
-    align-items: baseline;
-    flex-wrap: wrap;
   }
 
   .flow {
@@ -280,29 +242,18 @@
   }
 
   .path {
-    text-align: left;
     background: transparent;
     border: 0;
-    padding: 16px 18px;
+    min-height: 56px;
+    padding: 0 16px;
     cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-height: 76px;
+    font-family: var(--display);
+    font-weight: 700;
+    font-size: 1.05rem;
   }
 
   .path + .path {
     border-left: 1px solid var(--ink);
-  }
-
-  .path strong {
-    font-family: var(--display);
-    font-size: 1.08rem;
-  }
-
-  .path span {
-    font-size: 0.88rem;
-    color: var(--ink-soft);
   }
 
   .path[aria-pressed='true'] {
@@ -310,34 +261,26 @@
     color: var(--ivory);
   }
 
-  .path[aria-pressed='true'] span {
-    color: var(--ivory-deep);
-  }
-
-  .panel {
+  .panel,
+  .summary {
     display: flex;
     flex-direction: column;
     gap: 20px;
   }
 
-  .example-row {
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    flex-wrap: wrap;
+  .summary {
+    gap: 8px;
+  }
+
+  .panel > .btn,
+  .summary .btn {
+    align-self: flex-start;
   }
 
   .row2 {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 12px;
-  }
-
-  .quote-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: 8px;
   }
 
   .quote-text {
@@ -354,21 +297,17 @@
     .grid {
       grid-template-columns: 1fr;
     }
-    .visuals {
+    .hamper {
       position: static;
     }
   }
 
   @media (max-width: 480px) {
-    .paths {
-      grid-template-columns: 1fr;
-    }
-    .path + .path {
-      border-left: 0;
-      border-top: 1px solid var(--ink);
-    }
     .row2 {
       grid-template-columns: 1fr;
+    }
+    .panel > .btn.primary {
+      align-self: stretch;
     }
   }
 </style>

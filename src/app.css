@@ -189,6 +189,10 @@ textarea {
   margin: 0;
 }
 
+.chips legend {
+  min-height: 24px;
+}
+
 .chips legend,
 .field-label {
   font-size: 0.78rem;

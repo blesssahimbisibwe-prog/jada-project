@@ -60,21 +60,7 @@
 
   <footer class="site-footer">
     <div class="wrap foot">
-      <div>
-        <p class="foot-title">Independent redesign concept</p>
-        <p>
-          This preview is a design proposal for Jada Coffee Uganda. It is not Jada's official website and it takes no
-          orders. Nothing on this page sends a message, submits a form, collects an email or takes a payment.
-        </p>
-      </div>
-      <div>
-        <p>
-          Jada logo and photos were supplied for this preview and still need Jada's approval. One bag photo (500g) is
-          shown for every size, and the hamper is an illustration. Roast options are sample data. Prices, stock,
-          hamper contents and delivery are not shown because Jada has not confirmed them.
-        </p>
-        <p class="small">Typefaces: Sora and Urbanist, SIL Open Font License, served from this site.</p>
-      </div>
+      <p>Independent redesign concept. No orders or enquiries are sent.</p>
       <a class="btn" href="#counter">Back to the counter</a>
     </div>
   </footer>
@@ -168,26 +154,11 @@
   }
 
   .foot {
-    display: grid;
-    grid-template-columns: 1.2fr 1fr auto;
-    gap: 32px;
-    align-items: start;
-  }
-
-  .foot p + p {
-    margin-top: 12px;
-  }
-
-  .foot-title {
-    font-family: var(--display);
-    font-weight: 700;
-    font-size: 1.3rem;
-    margin-bottom: 10px;
-  }
-
-  .small {
-    font-size: 0.84rem;
-    opacity: 0.8;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
   }
 
   .foot :global(.btn) {
@@ -230,9 +201,6 @@
     }
     nav li:first-child a {
       padding-left: 0;
-    }
-    .foot {
-      grid-template-columns: 1fr;
     }
   }
 </style>

@@ -8,6 +8,11 @@ async function expectBag(page: Page, weight: string) {
   await expect(page.getByTestId('bag-weight')).toHaveText(weight)
 }
 
+async function expectStrip(page: Page, roast: 'medium' | 'dark') {
+  await expect(page.getByTestId('roast-strip')).toHaveCount(1)
+  await expect(page.getByTestId('roast-strip')).toHaveAttribute('data-roast', roast)
+}
+
 async function open(page: Page) {
   const external: string[] = []
   page.on('request', (r) => {
@@ -21,49 +26,65 @@ async function open(page: Page) {
   return { external, errors }
 }
 
-test('roof to footer: bag and first action above the fold, assets under the subpath, footer explicit', async ({ page }) => {
+const radio = (scope: Page | ReturnType<Page['locator']>, name: string) =>
+  scope.getByRole('radio', { name, exact: true }).first()
+
+test('roof to footer: shop first, everything collapsed, assets under the subpath, no overflow', async ({ page }) => {
   const { external, errors } = await open(page)
   const vp = page.viewportSize()!
 
-  const bag = page.getByTestId('bag-image')
+  // Product, sizes and the review action are in the first screen.
+  await page.locator('.rise').evaluate((el) => Promise.all(el.getAnimations().map((x) => x.finished)))
   const review = page.getByRole('button', { name: 'Review order' })
-  await expect(bag).toBeVisible()
-  for (const el of [bag, review]) {
+  for (const el of [page.getByTestId('bag-image'), radio(page.locator('#counter'), '500g'), review]) {
+    await expect(el).toBeAttached()
     const box = (await el.boundingBox())!
-    expect(box.y + box.height).toBeLessThanOrEqual(vp.height)
+    expect(box.y + box.height, 'above the fold').toBeLessThanOrEqual(vp.height)
   }
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Good coffee\.\s*Grown\s*here\./)
   await expect(page.getByText('Independent redesign concept').first()).toBeVisible()
 
-  // Every anchor link points at an element on the page.
+  // Inactive forms and summaries stay collapsed.
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByTestId('team-panel')).toHaveCount(0)
+  await expect(page.getByTestId('single-summary')).toHaveCount(0)
+  await expect(page.getByTestId('quote-text')).toHaveCount(0)
+  await expect(page.getByTestId('business-summary')).toHaveCount(0)
+  await expect(page.locator('#issue-body')).toHaveCount(0)
+  await expect(page.locator('#sessions input, #sessions form')).toHaveCount(0)
+
+  // Every in-page link points at an element; the only external links are the photo credit.
   const hrefs = await page.locator('a[href^="#"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!))
   for (const h of new Set(hrefs)) expect(await page.locator(h).count(), h).toBe(1)
-  // No other links at all (no dead or outbound links).
-  expect(await page.locator('a:not([href^="#"])').count()).toBe(0)
+  const outbound = await page.locator('a:not([href^="#"])').evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).href))
+  for (const h of outbound) expect(h).toMatch(/^https:\/\/(commons\.wikimedia\.org|creativecommons\.org)\//)
 
-  // Scroll through every section to the footer.
   for (const id of ['#gifting', '#business', '#sessions', '#sourcing']) {
     await page.locator(id).scrollIntoViewIfNeeded()
     await expect(page.locator(id)).toBeInViewport()
   }
+  await expect(page.locator('#sourcing')).toContainText('Jada Coffee buys directly from Ugandan farmers.')
   const footer = page.locator('footer')
   await footer.scrollIntoViewIfNeeded()
-  await expect(footer).toContainText('takes no orders')
+  await expect(footer).toContainText('Independent redesign concept. No orders or enquiries are sent.')
 
-  // Images resolve under the deployment subpath and actually load.
+  // Images resolve under the deployment subpath and load.
   const imgs = await page.locator('img').evaluateAll((els) =>
     (els as HTMLImageElement[]).map((i) => ({ src: i.currentSrc || i.src, w: i.naturalWidth })),
   )
-  expect(imgs.length).toBeGreaterThanOrEqual(2)
+  expect(imgs.length).toBeGreaterThanOrEqual(5)
   for (const i of imgs) {
-    expect(new URL(i.src).pathname.startsWith(BASE)).toBe(true)
-    expect(i.w).toBeGreaterThan(0)
+    expect(new URL(i.src).pathname.startsWith(BASE), i.src).toBe(true)
+    expect(i.w, i.src).toBeGreaterThan(0)
   }
   const favicon = await page.locator('link[rel="icon"]').getAttribute('href')
   expect(favicon?.startsWith(BASE)).toBe(true)
   expect((await page.request.get(new URL(favicon!, page.url()).href)).status()).toBe(200)
 
-  // No horizontal overflow, no external requests, no errors.
+  // Full width with no horizontal overflow; comfortable side padding.
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  const h1 = (await page.getByRole('heading', { level: 1 }).boundingBox())!
+  expect(h1.x).toBeGreaterThanOrEqual(16)
   expect(external).toEqual([])
   expect(errors).toEqual([])
 })
@@ -76,57 +97,96 @@ test('copy has no em or en dashes and the preview is noindex', async ({ page }) 
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/)
 })
 
-test('switching size updates the weight marking and the roast options', async ({ page }) => {
+test('entrance: bag rises from behind the shelf once; headline and controls are there at once', async ({ page }) => {
   await open(page)
-  await page.getByRole('radio', { name: '1kg', exact: true }).first().check()
-  await expectBag(page, '1kg')
+  const anim = await page.locator('.rise').evaluate((el) => {
+    const a = el.getAnimations()[0]
+    return a ? { name: (a as CSSAnimation).animationName, duration: a.effect?.getTiming().duration } : null
+  })
+  // The animation may already have finished; if present it is the 300 ms rise.
+  if (anim) {
+    expect(anim.name).toMatch(/rise$/)
+    expect(anim.duration).toBe(300)
+  }
+  expect(await page.locator('.controls').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0)
+  await expect(page.getByRole('button', { name: 'Review order' })).toBeVisible()
+
+  // Section links do not replay the entrance.
+  await page.getByRole('navigation').getByRole('link', { name: 'Gifting' }).click()
+  await page.getByRole('navigation').getByRole('link', { name: 'Shop' }).click()
+  await page.waitForTimeout(350)
+  expect(await page.locator('.rise').evaluate((el) => el.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0)
+})
+
+test('roast only for the listed 500g bag; strip crossfades without moving controls', async ({ page }) => {
+  await open(page)
+  const counter = page.locator('#counter')
+  // 250g has no listed roast.
+  await expect(radio(counter, 'Medium')).toBeDisabled()
+  await expect(counter.getByText('Listed for 500g')).toBeVisible()
+  await expect(page.getByRole('radio', { name: 'Light' })).toHaveCount(0)
+
+  await radio(counter, '500g').check()
+  await expectBag(page, '500g')
   await expect(page.locator('.marking')).toHaveCount(1)
-  await expect(page.locator('.marking')).toHaveText('1kg')
-  const espresso = page.getByRole('radio', { name: 'Espresso roast' })
-  await expect(espresso).toHaveCount(1)
-  await page.getByRole('radio', { name: 'Espresso roast', exact: true }).first().check()
-  await expect(espresso).toBeChecked()
+  await expect(page.locator('.marking')).toHaveText('500g')
+  await expect(radio(counter, 'Medium')).toBeEnabled()
 
-  // Espresso is not offered for 250g in the sample data, so the roast falls back.
-  await page.locator('#counter').getByRole('radio', { name: '250g', exact: true }).first().check()
-  await expectBag(page, '250g')
-  await expect(page.getByRole('radio', { name: 'Espresso roast' })).toHaveCount(0)
-  await expect(page.locator('input[name="roast"]:checked')).toHaveValue('medium')
+  const review = page.getByRole('button', { name: 'Review order' })
+  const before = await review.boundingBox()
+  const stripBox = await page.locator('.strip-frame').boundingBox()
 
-  await page.getByRole('radio', { name: 'Dark roast', exact: true }).first().check()
-  await expect(page.locator('input[name="roast"]:checked')).toHaveValue('dark')
+  await radio(counter, 'Dark').check()
+  // Selection updates immediately, before the crossfade completes.
+  await expect(radio(counter, 'Dark')).toBeChecked()
+  expect(await review.boundingBox()).toEqual(before)
+  expect(await page.locator('.strip-frame').boundingBox()).toEqual(stripBox)
+  await expectStrip(page, 'dark')
+  expect(await review.boundingBox()).toEqual(before)
+
+  await radio(counter, 'Medium').check()
+  await expectStrip(page, 'medium')
+
+  await radio(counter, '1kg').check()
+  await expectBag(page, '1kg')
+  await expect(radio(counter, 'Dark')).toBeDisabled()
+  expect(await review.boundingBox()).toEqual(before)
 })
 
 test('review and edit the counter slip; focus returns when it closes', async ({ page }) => {
   await open(page)
-  await page.locator('#counter').getByRole('radio', { name: '500g', exact: true }).first().check()
+  await radio(page.locator('#counter'), '500g').check()
+  await radio(page.locator('#counter'), 'Dark').check()
   const review = page.getByRole('button', { name: 'Review order' })
   await review.click()
 
   const dialog = page.getByRole('dialog', { name: 'Review your order' })
   await expect(dialog).toBeVisible()
   await expect(page.locator('#slip-title')).toBeFocused()
-  await expect(page.getByTestId('wa-message')).toContainText('1 × 500g bag, Medium roast')
+  await expect(page.getByTestId('preview-notice')).toHaveText('Preview only. No order is sent.')
+  await expect(page.getByTestId('wa-message')).toContainText('1 × 500g bag, dark roast')
 
   await dialog.getByRole('button', { name: 'Increase quantity' }).click()
-  await dialog.getByRole('radio', { name: 'Dark roast', exact: true }).first().check()
+  await radio(dialog, 'Medium').check()
   await dialog.getByLabel('Note for Jada (optional)').fill('Ground for a French press')
-  await expect(page.getByTestId('wa-message')).toContainText('2 × 500g bag, Dark roast')
+  await expect(page.getByTestId('wa-message')).toContainText('2 × 500g bag, medium roast')
   await expect(page.getByTestId('wa-message')).toContainText('Note: Ground for a French press')
-  await expect(page.getByTestId('slip-summary')).toContainText('To be confirmed by Jada')
-  await expect(dialog).toContainText('does not open WhatsApp')
 
-  // Background is inert while the slip is open.
+  // A size with no listed roast asks Jada instead of inventing one.
+  await radio(dialog, '1kg').check()
+  await expect(page.getByTestId('wa-message')).toContainText('2 × 1kg bag\n')
+  await expect(page.getByTestId('slip-summary')).toContainText('Ask Jada')
+  await radio(dialog, '500g').check()
+
   expect(await page.locator('.page').getAttribute('inert')).not.toBeNull()
 
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect(review).toBeFocused()
-  // Edits carried back to the counter.
   await expect(page.locator('#qty')).toHaveValue('2')
-  await expect(page.locator('input[name="roast"]:checked')).toHaveValue('dark')
+  await expect(page.locator('input[name="roast"]:checked')).toHaveValue('medium')
+  await expectStrip(page, 'medium')
 
-  // Close button also returns focus.
   await review.click()
   await page.getByRole('button', { name: 'Close counter slip' }).click()
   await expect(review).toBeFocused()
@@ -134,79 +194,112 @@ test('review and edit the counter slip; focus returns when it closes', async ({ 
 
 test('save my usual survives a refresh, restores and can be forgotten', async ({ page }) => {
   await open(page)
-  await page.locator('#counter').getByRole('radio', { name: '1kg', exact: true }).first().check()
-  await page.getByRole('radio', { name: 'Espresso roast', exact: true }).first().check()
+  const counter = page.locator('#counter')
+  await radio(counter, '500g').check()
+  await radio(counter, 'Dark').check()
   await page.getByRole('button', { name: 'Increase quantity' }).first().click()
   await page.getByRole('button', { name: 'Save my usual' }).click()
-  await expect(page.getByRole('status').first()).toContainText('Saved on this device')
+  await expect(counter.getByRole('status')).toContainText('Saved on this device')
 
   const stored = await page.evaluate(() => localStorage.getItem('jada-counter:usual'))
-  expect(JSON.parse(stored!)).toEqual({ size: '1kg', roast: 'espresso', qty: 2 })
+  expect(JSON.parse(stored!)).toEqual({ size: '500g', roast: 'dark', qty: 2 })
 
   await page.reload()
   await expectBag(page, '250g')
-  await expect(page.getByTestId('usual-line')).toContainText('2 × 1kg, Espresso roast')
+  await expect(page.getByTestId('usual-line')).toContainText('2 × 500g, Dark')
   await page.getByRole('button', { name: 'Restore' }).click()
-  await expectBag(page, '1kg')
-  await expect(page.locator('input[name="roast"]:checked')).toHaveValue('espresso')
+  await expectBag(page, '500g')
+  await expect(page.locator('input[name="roast"]:checked')).toHaveValue('dark')
+  await expectStrip(page, 'dark')
   await expect(page.locator('#qty')).toHaveValue('2')
 
-  await page.getByRole('button', { name: 'Forget my usual' }).click()
+  await page.getByRole('button', { name: 'Forget' }).click()
   await expect(page.getByTestId('usual-line')).toHaveCount(0)
   expect(await page.evaluate(() => localStorage.getItem('jada-counter:usual'))).toBeNull()
 })
 
-test('30-hamper example renders an editable quote without sending', async ({ page }) => {
+test('gift for one: only its fields show, summary after review', async ({ page }) => {
   await open(page)
   await page.getByRole('navigation').getByRole('link', { name: 'Gifting' }).click()
-  await expect(page.locator('#gifting')).toBeInViewport()
-  await expect(page.getByTestId('hamper-image')).toBeVisible()
+  const gifting = page.locator('#gifting')
+  await expect(gifting.getByText('For one person or a whole team.')).toBeVisible()
+  await expect(gifting.getByText('Illustrative hamper')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Send a gift' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('team-panel')).toHaveCount(0)
+  await expect(page.getByTestId('single-summary')).toHaveCount(0)
 
-  // Single gift path first.
-  await expect(page.getByTestId('single-summary')).toContainText('one hamper')
+  await radio(gifting, 'Birthday').check()
+  await radio(gifting, '1kg').check()
+  await gifting.getByLabel('Note to include (optional)').fill('Happy birthday')
+  await gifting.getByRole('button', { name: 'Review gift enquiry' }).click()
+  const summary = page.getByTestId('single-summary')
+  await expect(summary).toContainText('Occasion: Birthday')
+  await expect(summary).toContainText('one hamper with a 1kg bag')
+  await expect(summary).toContainText('Note request: Happy birthday')
+  await expect(gifting).toContainText('Draft only. Nothing is sent.')
+})
 
-  await page.getByRole('button', { name: /Gift a team or clients/ }).click()
-  await page.getByRole('button', { name: 'Try a 30-hamper example' }).click()
+test('gift a team: 30-hamper example renders an editable enquiry', async ({ page }) => {
+  await open(page)
+  await page.getByRole('navigation').getByRole('link', { name: 'Gifting' }).click()
+  await page.getByRole('button', { name: 'Gift a team' }).click()
+  await expect(page.getByTestId('single-panel')).toHaveCount(0)
+  await expect(page.getByTestId('quote-text')).toHaveCount(0)
+
+  // Manual path: fill fields, then review.
+  const team = page.getByTestId('team-panel')
+  await radio(team, 'Client appreciation').check()
+  await radio(team, '50').check()
+  await team.getByLabel('Date needed').fill('2027-03-01')
+  await team.getByRole('button', { name: 'Review gift enquiry' }).click()
   const quote = page.getByTestId('quote-text')
+  await expect(quote).toHaveValue(/Number of hampers: 50/)
+  await expect(quote).toHaveValue(/Date needed: 1 March 2027/)
+
+  // One-click example.
+  await team.getByRole('button', { name: 'Try a 30-hamper example' }).click()
   await expect(quote).toHaveValue(/Number of hampers: 30/)
   await expect(quote).toHaveValue(/Occasion: Year-end thank you/)
   await expect(quote).not.toHaveValue(/Not set/)
-  await expect(page.getByRole('radio', { name: '30' })).toBeChecked()
+  await expect(radio(team, '30')).toBeChecked()
 
-  await quote.fill('Edited by Jada: 30 hampers, 250g each')
-  await expect(quote).toHaveValue('Edited by Jada: 30 hampers, 250g each')
-  // Changing the form regenerates the draft.
-  await page.getByRole('radio', { name: '50', exact: true }).check()
-  await expect(quote).toHaveValue(/Number of hampers: 50/)
+  await quote.fill('Edited: 30 hampers, 250g each')
+  await expect(quote).toHaveValue('Edited: 30 hampers, 250g each')
+  await radio(team, '100').check()
+  await expect(quote).toHaveValue(/Number of hampers: 100/)
 })
 
-test('business summary changes per use case and links to gifting', async ({ page }) => {
+test('business: three groups, summary only after review, differs per use', async ({ page }) => {
   await open(page)
+  const biz = page.locator('#business')
+  await expect(biz.getByRole('heading', { level: 2 })).toHaveText('Coffee for your business.')
+  await expect(biz.locator('fieldset')).toHaveCount(3)
+  await expect(page.getByTestId('business-summary')).toHaveCount(0)
+
+  await biz.getByRole('button', { name: 'Review enquiry' }).click()
   const summary = page.getByTestId('business-summary')
   await expect(summary).toContainText('Recurring office supply')
-  await page.locator('#business').getByRole('radio', { name: 'Café or restaurant', exact: true }).first().check()
+  await radio(biz, 'Café or restaurant').check()
   await expect(summary).toContainText('Wholesale for a café or restaurant')
-  await page.locator('#business').getByRole('radio', { name: '10 to 30 kg a month', exact: true }).first().check()
-  await page.locator('#business').getByRole('radio', { name: 'Outside Uganda', exact: true }).first().check()
+  await radio(biz, '10 to 30 kg a month').check()
+  await radio(biz, 'Outside Uganda').check()
   await expect(summary).toContainText('10 to 30 kg a month')
   await expect(summary).toContainText('Is export to this destination possible')
-
-  await page.getByRole('link', { name: 'Go to team and client gifting' }).click()
-  await expect(page.getByRole('button', { name: /Gift a team or clients/ })).toHaveAttribute('aria-pressed', 'true')
+  await radio(biz, 'Bulk or export').check()
+  await expect(summary).toContainText('roasted, ground or green beans')
+  await expect(summary).toContainText('Draft only. Nothing is sent.')
 })
 
 test('Coffee Sessions sample issue opens and closes', async ({ page }) => {
   await open(page)
+  const sessions = page.locator('#sessions')
+  await expect(sessions.getByText('Proposed series')).toBeVisible()
+  await expect(sessions).toContainText('Conversations about building a business in Uganda.')
   const btn = page.getByRole('button', { name: 'Read the sample issue' })
-  await btn.scrollIntoViewIfNeeded()
-  await expect(page.getByText('Proposed first issue')).toBeVisible()
   await btn.click()
   const body = page.locator('#issue-body')
   await expect(body).toBeVisible()
   await expect(body.locator('li')).toHaveCount(5)
-  await expect(page.getByRole('button', { name: 'Close the sample issue' })).toHaveAttribute('aria-expanded', 'true')
-  // The signup is a preview with no inputs.
-  await expect(page.locator('#sessions input')).toHaveCount(0)
   await page.getByRole('button', { name: 'Close the sample issue' }).click()
   await expect(body).toHaveCount(0)
 })
@@ -219,13 +312,15 @@ test('keyboard only: choose a size, open the slip, trap focus, close and return'
   await page.locator('input[name="size"]').first().focus()
   await page.keyboard.press('ArrowRight')
   await expectBag(page, '500g')
+  await page.keyboard.press('Tab')
+  await expect(page.locator('input[name="roast"]').first()).toBeFocused()
+  await page.keyboard.press('ArrowRight')
+  await expect(page.locator('input[name="roast"]:checked')).toHaveValue('dark')
 
   const review = page.getByRole('button', { name: 'Review order' })
   await review.focus()
   await page.keyboard.press('Enter')
-  const dialog = page.getByRole('dialog')
-  await expect(dialog).toBeVisible()
-  // Tab many times: focus never leaves the dialog.
+  await expect(page.getByRole('dialog')).toBeVisible()
   for (let i = 0; i < 25; i++) {
     await page.keyboard.press('Tab')
     expect(await page.evaluate(() => !!document.activeElement?.closest('[role="dialog"]'))).toBe(true)
@@ -238,16 +333,23 @@ test('keyboard only: choose a size, open the slip, trap focus, close and return'
 
 test.describe('reduced motion', () => {
   test.use({ reducedMotion: 'reduce' })
-  test('slip and bag change appear without animation', async ({ page }) => {
+  test('entrance, roast strip and slip appear without animation', async ({ page }) => {
     await open(page)
+    // Bag is already in place on first paint.
+    const rise = await page.locator('.rise').evaluate((el) => getComputedStyle(el).transform)
+    expect(rise === 'none' || rise === 'matrix(1, 0, 0, 1, 0, 0)').toBe(true)
+
+    const counter = page.locator('#counter')
+    await radio(counter, '500g').check()
+    await radio(counter, 'Dark').check()
+    expect(await page.locator('[data-testid="roast-strip"]').count()).toBe(1)
+    await expectStrip(page, 'dark')
+
     await page.getByRole('button', { name: 'Review order' }).click()
     const dialog = page.getByRole('dialog')
     const x = await dialog.evaluate((el) => el.getBoundingClientRect().x)
     const vw = page.viewportSize()!.width
     expect(Math.round(x)).toBe(Math.max(0, vw - Math.min(460, vw)))
     expect(await dialog.evaluate((el) => el.getAnimations().length)).toBe(0)
-    await page.keyboard.press('Escape')
-    await page.locator('#counter').getByRole('radio', { name: '1kg', exact: true }).first().check()
-    expect(await page.locator('.bag').count()).toBe(1)
   })
 })

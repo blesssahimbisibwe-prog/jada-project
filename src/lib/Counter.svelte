@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fade, fly } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
-  import { product, sizes, sizeById, roastLabel, MAX_QTY, type SizeId, type RoastId } from './catalogue'
+  import { product, roasts, sizes, sizeById, roastById, roastFor, MAX_QTY, type SizeId, type RoastId } from './catalogue'
   import { order, loadUsual, saveUsual, forgetUsual, type Selection } from './state.svelte'
   import { dur } from './motion'
 
@@ -15,11 +15,11 @@
   })
 
   const current = $derived(sizeById(order.size))
+  const hasRoasts = $derived(current.roasts.length > 0)
+  const stripRoast = $derived(roastById(order.roast))
 
   function selectSize(id: SizeId) {
     order.size = id
-    const s = sizeById(id)
-    if (!s.roasts.some((r) => r.id === order.roast)) order.roast = s.roasts[0].id
     status = ''
   }
 
@@ -34,97 +34,106 @@
 
   function describe(sel: Selection) {
     const s = sizeById(sel.size)
-    return `${sel.qty} × ${s.label}, ${roastLabel(s, sel.roast)}`
+    const r = roastFor(s, sel.roast)
+    return `${sel.qty} × ${s.label}${r ? `, ${r.label}` : ''}`
   }
 
   function save() {
     const sel = { size: order.size, roast: order.roast, qty: order.qty }
     if (saveUsual(sel)) {
       usual = sel
-      status = 'Saved on this device only. Nothing personal is stored.'
+      status = 'Saved on this device.'
     } else {
-      status = 'This browser blocked local storage, so your usual could not be saved.'
+      status = 'This browser blocked saving.'
     }
   }
 
   function restore() {
     if (!usual) return
     selectSize(usual.size)
-    if (sizeById(usual.size).roasts.some((r) => r.id === usual!.roast)) order.roast = usual.roast
+    order.roast = usual.roast
     setQty(usual.qty)
-    status = 'Your usual is back on the counter.'
+    status = ''
   }
 
   function forget() {
     forgetUsual()
     usual = null
-    status = 'Your usual was removed from this device.'
+    status = 'Removed from this device.'
   }
 </script>
 
 <section id="counter" class="counter" aria-labelledby="counter-title">
   <div class="wrap counter-grid">
-    <div class="stage" aria-hidden="false">
+    <div class="stage">
       <div class="marking-box" aria-hidden="true">
         {#key current.marking}
           <span class="marking" in:fade={{ duration: dur(260) }} out:fade={{ duration: dur(160) }}>{current.marking}</span>
         {/key}
       </div>
+      <!-- The bag rises from behind the shelf once, on first render (CSS only, never replays). -->
       <div class="bag-box">
-        {#key current.id}
-          <figure
-            class="bag"
-            in:fly={{ y: 18, duration: dur(320), easing: cubicOut }}
-            out:fade={{ duration: dur(140) }}
-          >
-            <img src={product.image.src} alt={product.image.alt} width="217" height="471" data-testid="bag-image" />
-            <figcaption class="ticket"><span class="visually-hidden">Selected size: </span><span data-testid="bag-weight">{current.label}</span></figcaption>
-          </figure>
-        {/key}
+        <div class="rise">
+          {#key current.id}
+            <figure class="bag" in:fly={{ y: 18, duration: dur(320), easing: cubicOut }} out:fade={{ duration: dur(140) }}>
+              <img src={product.image.src} alt={product.image.alt} width="217" height="471" data-testid="bag-image" />
+              <figcaption class="ticket"><span class="visually-hidden">Selected size: </span><span data-testid="bag-weight">{current.label}</span></figcaption>
+            </figure>
+          {/key}
+        </div>
       </div>
       <div class="shelf" aria-hidden="true"></div>
-      <p class="stage-note">
-        {#if current.id === product.photoSize}Photo: the {product.photoSize} bag.{:else}Photo shows the {product.photoSize} bag. A {current.label} photo is still needed.{/if}
-      </p>
     </div>
 
     <div class="controls">
-      <p class="eyebrow">The Coffee Counter</p>
       <h1 id="counter-title">Good coffee. Grown&nbsp;here.</h1>
-      <p class="copy-note"><span class="tag ink">Proposed concept copy</span></p>
-      <p class="intro">{product.brand}, roasted Ugandan coffee. Choose a bag and review it on a counter slip.</p>
 
       <fieldset class="chips sizes">
         <legend>Size</legend>
         {#each sizes as s (s.id)}
           <label class="chip">
-            <input
-              type="radio"
-              name="size"
-              value={s.id}
-              checked={order.size === s.id}
-              onchange={() => selectSize(s.id)}
-            />
+            <input type="radio" name="size" value={s.id} checked={order.size === s.id} onchange={() => selectSize(s.id)} />
             <span>{s.label}</span>
           </label>
         {/each}
       </fieldset>
 
-      <fieldset class="chips roasts">
-        <legend>Roast <span class="tag">Sample data</span></legend>
-        {#each current.roasts as r (r.id)}
+      <fieldset class="chips roasts" disabled={!hasRoasts}>
+        <legend>Roast {#if !hasRoasts}<span class="tag ink">Listed for 500g</span>{/if}</legend>
+        {#each roasts as r (r.id)}
           <label class="chip">
             <input
               type="radio"
               name="roast"
               value={r.id}
-              checked={order.roast === r.id}
+              checked={hasRoasts && order.roast === r.id}
               onchange={() => selectRoast(r.id)}
             />
             <span>{r.label}</span>
           </label>
         {/each}
       </fieldset>
+
+      <figure class="strip">
+        <div class="strip-frame">
+          {#key stripRoast.id}
+            <img
+              src={stripRoast.photo.src}
+              alt={stripRoast.photo.alt}
+              width="540"
+              height="180"
+              data-testid="roast-strip"
+              data-roast={stripRoast.id}
+              transition:fade={{ duration: dur(280) }}
+            />
+          {/key}
+        </div>
+        <figcaption>
+          Illustrative, not Jada's beans. Photo:
+          <a href="https://commons.wikimedia.org/wiki/File:Coffee_Roast_Levels_4_-_The_Home_Roaster_Color_Chart.jpg" target="_blank" rel="noopener noreferrer">Michael Allen Smith</a>,
+          <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>
+        </figcaption>
+      </figure>
 
       <div class="buy-row">
         <div class="field">
@@ -143,26 +152,20 @@
             <button type="button" aria-label="Increase quantity" disabled={order.qty >= MAX_QTY} onclick={() => setQty(order.qty + 1)}>+</button>
           </div>
         </div>
-        <button
-          type="button"
-          class="btn primary review"
-          aria-haspopup="dialog"
-          onclick={(e) => onReview(e.currentTarget)}
-        >
+        <button type="button" class="btn primary review" aria-haspopup="dialog" onclick={(e) => onReview(e.currentTarget)}>
           Review order
         </button>
       </div>
-      <p class="price-note">Price on request. Prices and stock are not shown until Jada confirms them.</p>
 
       <div class="usual">
         <button type="button" class="btn quiet" onclick={save}>Save my usual</button>
         {#if usual}
-          <span class="usual-line" data-testid="usual-line">Your usual: {describe(usual)}</span>
+          <span class="usual-line" data-testid="usual-line">{describe(usual)}</span>
           <button type="button" class="btn quiet" onclick={restore}>Restore</button>
-          <button type="button" class="btn quiet" onclick={forget}>Forget my usual</button>
+          <button type="button" class="btn quiet" onclick={forget}>Forget</button>
         {/if}
+        <span class="status" role="status" aria-live="polite">{status}</span>
       </div>
-      <p class="status" role="status" aria-live="polite">{status}</p>
     </div>
   </div>
 </section>
@@ -182,7 +185,7 @@
 
   .stage {
     position: relative;
-    height: clamp(460px, 62vh, 640px);
+    height: clamp(460px, 64vh, 640px);
     display: grid;
     place-items: end center;
     container-type: inline-size;
@@ -214,7 +217,23 @@
     height: min(calc(100% - 64px), 540px);
     aspect-ratio: 217 / 471;
     margin-bottom: 36px;
+    /* Clip only below the shelf line so the bag can rise from behind it. */
+    clip-path: inset(-100vmax -100vmax -10px -100vmax);
+  }
+
+  .rise {
+    height: 100%;
     display: grid;
+    animation: rise 300ms var(--ease) both;
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(calc(100% + 12px));
+    }
+    to {
+      transform: none;
+    }
   }
 
   .bag {
@@ -231,10 +250,10 @@
     left: 8%;
     right: 4%;
     bottom: -6px;
-    height: 14px;
+    height: 12px;
     border-radius: 50%;
     background: rgba(46, 32, 26, 0.28);
-    filter: blur(7px);
+    filter: blur(6px);
   }
 
   .bag img {
@@ -265,14 +284,6 @@
     border-top: 1px solid var(--ink);
   }
 
-  .stage-note {
-    position: absolute;
-    bottom: 6px;
-    left: 0;
-    font-size: 0.78rem;
-    color: var(--ink-soft);
-  }
-
   .controls {
     display: flex;
     flex-direction: column;
@@ -284,15 +295,7 @@
     font-weight: 800;
     letter-spacing: -0.035em;
     line-height: 0.98;
-  }
-
-  .copy-note {
-    margin-top: -8px;
-  }
-
-  .intro {
-    color: var(--ink-soft);
-    max-width: 36ch;
+    margin-bottom: 6px;
   }
 
   .chips legend {
@@ -309,6 +312,45 @@
     font-size: 1.05rem;
   }
 
+  .roasts .chip span {
+    min-width: 96px;
+    justify-content: center;
+  }
+
+  .roasts:disabled .chip span {
+    opacity: 0.4;
+    border-style: dashed;
+  }
+
+  .roasts:disabled .chip input {
+    cursor: not-allowed;
+  }
+
+  /* Fixed-size strip: photos crossfade inside it, nothing around it moves. */
+  .strip {
+    margin: 0;
+  }
+
+  .strip-frame {
+    display: grid;
+    aspect-ratio: 4 / 1;
+    overflow: hidden;
+    background: var(--ink);
+  }
+
+  .strip-frame img {
+    grid-area: 1 / 1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .strip figcaption {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    color: var(--ink-soft);
+  }
+
   .buy-row {
     display: flex;
     align-items: flex-end;
@@ -323,23 +365,12 @@
     min-width: 160px;
   }
 
-  .price-note,
-  .status {
-    font-size: 0.86rem;
-    color: var(--ink-soft);
-  }
-
-  .status:empty {
-    display: none;
-  }
-
   .usual {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 4px 12px;
-    border-top: 1px solid var(--hair);
-    padding-top: 8px;
+    gap: 0 12px;
+    margin-top: -8px;
   }
 
   .usual-line {
@@ -347,7 +378,12 @@
     font-size: 0.92rem;
   }
 
-  /* Compact phone layout: bag and first buying action visible at 390px. */
+  .status {
+    font-size: 0.86rem;
+    color: var(--ink-soft);
+  }
+
+  /* Compact phone layout: product, sizes and the review action in the first screen. */
   @media (max-width: 760px) {
     .counter {
       padding-top: 14px;
@@ -362,64 +398,44 @@
       display: contents;
     }
 
-    .eyebrow {
-      order: 1;
-    }
     h1 {
-      order: 2;
+      order: 1;
       font-size: 2.15rem;
-      margin-top: 4px;
-    }
-    .copy-note {
-      order: 3;
-      margin: 6px 0 0;
+      margin: 0;
     }
     .stage {
-      order: 4;
-      margin-top: 4px;
+      order: 2;
+      height: 222px;
     }
     .sizes {
-      order: 5;
-      margin-top: 10px;
+      order: 3;
+      margin-top: 12px;
     }
     .roasts {
-      order: 6;
+      order: 4;
+      margin-top: 12px;
+    }
+    .strip {
+      order: 5;
       margin-top: 12px;
     }
     .buy-row {
-      order: 7;
-      margin-top: 14px;
-      padding-top: 14px;
+      order: 6;
+      margin-top: 12px;
+      padding-top: 12px;
       flex-wrap: nowrap;
     }
-    .price-note {
-      order: 8;
-      margin-top: 8px;
-    }
-    .intro {
-      order: 9;
-      margin-top: 12px;
-    }
     .usual {
-      order: 10;
-      margin-top: 12px;
-    }
-    .status {
-      order: 11;
+      order: 7;
       margin-top: 6px;
     }
 
     .bag-box {
-      height: 206px;
-      margin-bottom: 38px;
+      height: 190px;
+      margin-bottom: 16px;
     }
     .shelf {
-      bottom: 38px;
-    }
-    .stage {
-      height: 262px;
-    }
-    .shelf {
+      bottom: 16px;
       right: -100vw;
     }
     .ticket {
@@ -427,27 +443,29 @@
       font-size: 1rem;
       padding: 4px 9px;
     }
-    .stage-note {
-      bottom: 0;
-      font-size: 0.72rem;
-      line-height: 1.3;
-    }
     .chips legend,
     .field-label {
       margin-bottom: 6px;
-    }
-    .sizes .chip span {
-      min-width: 0;
     }
     .sizes {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
     }
-    .sizes legend {
+    .roasts {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .sizes legend,
+    .roasts legend {
       grid-column: 1 / -1;
     }
-    .sizes .chip span {
+    .sizes .chip span,
+    .roasts .chip span {
       width: 100%;
+      min-width: 0;
+    }
+    .strip-frame {
+      aspect-ratio: 5 / 1;
     }
     .review {
       min-width: 0;

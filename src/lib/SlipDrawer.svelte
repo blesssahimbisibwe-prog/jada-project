@@ -1,7 +1,7 @@
 <script lang="ts">
   import { fly, fade } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
-  import { sizes, sizeById, roastLabel, MAX_QTY, type SizeId, type RoastId } from './catalogue'
+  import { roasts, sizes, sizeById, roastFor, MAX_QTY, type SizeId, type RoastId } from './catalogue'
   import { order } from './state.svelte'
   import { dur } from './motion'
 
@@ -12,16 +12,17 @@
   let copyStatus = $state('')
 
   const current = $derived(sizeById(order.size))
+  const roast = $derived(roastFor(current, order.roast))
 
   const message = $derived(
     [
       'Hello Jada Coffee,',
       '',
       'I would like to order:',
-      `${order.qty} × ${current.label} bag, ${roastLabel(current, order.roast)}`,
+      `${order.qty} × ${current.label} bag${roast ? `, ${roast.label.toLowerCase()} roast` : ''}`,
       ...(order.note.trim() ? ['', `Note: ${order.note.trim()}`] : []),
       '',
-      'Could you confirm the price, availability and how I can collect or receive it?',
+      roast ? 'Could you confirm the price and availability?' : 'Which roasts do you have for this size, and at what price?',
       'Thank you.',
     ].join('\n'),
   )
@@ -35,8 +36,6 @@
 
   function setSize(id: SizeId) {
     order.size = id
-    const s = sizeById(id)
-    if (!s.roasts.some((r) => r.id === order.roast)) order.roast = s.roasts[0].id
   }
 
   function setQty(n: number) {
@@ -72,9 +71,9 @@
   async function copy() {
     try {
       await navigator.clipboard.writeText(message)
-      copyStatus = 'Message copied to your clipboard. Nothing was sent.'
+      copyStatus = 'Copied.'
     } catch {
-      copyStatus = 'Your browser did not allow copying. You can select the text instead.'
+      copyStatus = 'Copying was blocked. Select the text instead.'
     }
   }
 </script>
@@ -100,6 +99,7 @@
     </header>
 
     <div class="drawer-body">
+      <p class="notice" data-testid="preview-notice">Preview only. No order is sent.</p>
       <fieldset class="chips">
         <legend>Size</legend>
         {#each sizes as s (s.id)}
@@ -110,11 +110,11 @@
         {/each}
       </fieldset>
 
-      <fieldset class="chips">
-        <legend>Roast <span class="tag">Sample data</span></legend>
-        {#each current.roasts as r (r.id)}
+      <fieldset class="chips" disabled={!roast}>
+        <legend>Roast {#if !roast}<span class="tag ink">Listed for 500g</span>{/if}</legend>
+        {#each roasts as r (r.id)}
           <label class="chip">
-            <input type="radio" name="slip-roast" checked={order.roast === r.id} onchange={() => (order.roast = r.id as RoastId)} />
+            <input type="radio" name="slip-roast" checked={!!roast && order.roast === r.id} onchange={() => (order.roast = r.id as RoastId)} />
             <span>{r.label}</span>
           </label>
         {/each}
@@ -147,11 +147,11 @@
           <dt>Bag</dt>
           <dd>{current.label}</dd>
           <dt>Roast</dt>
-          <dd>{roastLabel(current, order.roast)}</dd>
+          <dd>{roast ? roast.label : 'Ask Jada'}</dd>
           <dt>Quantity</dt>
           <dd>{order.qty}</dd>
           <dt>Price</dt>
-          <dd>To be confirmed by Jada</dd>
+          <dd>On request</dd>
         </dl>
       </div>
 
@@ -160,9 +160,6 @@
         <div class="wa" data-testid="wa-message">
           <p class="message-preview">{message}</p>
         </div>
-        <p class="fine">
-          Preview only. This concept does not open WhatsApp, send a message or take an order. Jada's ordering number is still to be confirmed.
-        </p>
       </div>
 
       <div class="actions">
@@ -241,6 +238,16 @@
     display: flex;
     gap: 8px;
     align-items: center;
+  }
+
+  .notice {
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  fieldset:disabled .chip span {
+    opacity: 0.4;
+    border-style: dashed;
   }
 
   .wa {

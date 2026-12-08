@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { ui } from './state.svelte'
+  import { slide } from 'svelte/transition'
   import { tableImage } from './catalogue'
+  import { dur } from './motion'
 
-  type UseId = 'office' | 'cafe' | 'hotel' | 'resale'
+  type UseId = 'office' | 'cafe' | 'resale' | 'bulk'
 
   interface UseCase {
     id: UseId
@@ -20,11 +21,7 @@
       kind: 'Recurring supply',
       quantities: ['Under 5 kg a month', '5 to 15 kg a month', 'Over 15 kg a month', 'Not sure yet'],
       heading: 'Recurring office supply',
-      questions: [
-        'Which bag sizes suit an office kitchen?',
-        'How often could supply be repeated?',
-        'Is a trial order possible first?',
-      ],
+      questions: ['Which bag sizes suit an office kitchen?', 'How often could supply be repeated?', 'Is a trial order possible first?'],
     },
     {
       id: 'cafe',
@@ -32,23 +29,7 @@
       kind: 'Wholesale',
       quantities: ['Under 10 kg a month', '10 to 30 kg a month', 'Over 30 kg a month', 'Not sure yet'],
       heading: 'Wholesale for a café or restaurant',
-      questions: [
-        'Which roasts are available in larger quantities?',
-        'Is there a trade price for regular volume?',
-        'Can a sample be arranged for tasting?',
-      ],
-    },
-    {
-      id: 'hotel',
-      label: 'Hotel or guesthouse',
-      kind: 'Recurring supply',
-      quantities: ['Under 10 kg a month', '10 to 30 kg a month', 'Over 30 kg a month', 'Not sure yet'],
-      heading: 'Recurring supply for hospitality',
-      questions: [
-        'What formats suit breakfast service and rooms?',
-        'How would repeat orders be scheduled?',
-        'Is there a trade price for regular volume?',
-      ],
+      questions: ['Which roasts are available in larger quantities?', 'Is there a trade price for regular volume?', 'Can a sample be arranged?'],
     },
     {
       id: 'resale',
@@ -56,11 +37,15 @@
       kind: 'Wholesale',
       quantities: ['A few cartons to start', 'Regular monthly stock', 'Not sure yet'],
       heading: 'Wholesale for retail shelves',
-      questions: [
-        'Which sizes are available for resale?',
-        'What are the trade terms and minimum order?',
-        'Is display or shelf material available?',
-      ],
+      questions: ['Which sizes are available for resale?', 'What are the trade terms and minimum order?'],
+    },
+    {
+      id: 'bulk',
+      label: 'Bulk or export',
+      kind: 'Wholesale',
+      quantities: ['Under 1 tonne', '1 to 10 tonnes', 'Over 10 tonnes', 'Not sure yet'],
+      heading: 'Bulk supply',
+      questions: ['Is this volume available as roasted, ground or green beans?', 'What are the terms for this volume?', 'What paperwork would Jada need from us?'],
     },
   ]
 
@@ -69,6 +54,7 @@
   let useId = $state<UseId>('office')
   let qty = $state('')
   let destination = $state('')
+  let reviewed = $state(false)
 
   const use = $derived(uses.find((u) => u.id === useId) ?? uses[0])
 
@@ -80,9 +66,7 @@
 
 <section id="business" class="section" aria-labelledby="business-title">
   <div class="wrap">
-    <p class="eyebrow">Jada for Business</p>
-    <h2 id="business-title" class="section-title">Coffee for the office, the café and the shelf.</h2>
-    <p class="lede">Three taps to a clear enquiry. No forms to fill in at length.</p>
+    <h2 id="business-title" class="section-title">Coffee for your business.</h2>
 
     <div class="grid">
       <div class="inputs">
@@ -110,35 +94,33 @@
           {/each}
         </fieldset>
 
-        <figure class="scene">
-          <img src={tableImage.src} alt={tableImage.alt} width="480" height="640" loading="lazy" />
-          <figcaption><span class="tag ink">Jada photo</span> A black Jada bag at the table. Ask Jada which products this pack holds.</figcaption>
-        </figure>
-
-        <aside class="crosslink">
-          <p><strong>Buying hampers for clients or staff?</strong> That is corporate gifting, which has its own flow.</p>
-          <a class="btn" href="#gifting" onclick={() => (ui.giftMode = 'team')}>Go to team and client gifting</a>
-        </aside>
+        {#if !reviewed}
+          <button type="button" class="btn primary review" onclick={() => (reviewed = true)}>Review enquiry</button>
+        {:else}
+          <div class="slip summary" data-testid="business-summary" transition:slide={{ duration: dur(220) }}>
+            <p><span class="tag">{use.kind}</span></p>
+            <h3>{use.heading}</h3>
+            <dl>
+              <dt>Use</dt>
+              <dd>{use.label}</dd>
+              <dt>Quantity</dt>
+              <dd>{qty || 'Not chosen'}</dd>
+              <dt>Destination</dt>
+              <dd>{destination || 'Not chosen'}</dd>
+            </dl>
+            <ol>
+              {#each use.questions as q (q)}<li>{q}</li>{/each}
+              {#if destination === 'Outside Uganda'}<li>Is export to this destination possible, and on what terms?</li>{/if}
+            </ol>
+            <p class="fine">Draft only. Nothing is sent.</p>
+            <button type="button" class="btn quiet" onclick={() => (reviewed = false)}>Hide summary</button>
+          </div>
+        {/if}
       </div>
 
-      <div class="slip summary" data-testid="business-summary" aria-live="polite">
-        <p class="kind"><span class="tag">{use.kind}</span></p>
-        <h3>{use.heading}</h3>
-        <dl>
-          <dt>Use</dt>
-          <dd>{use.label}</dd>
-          <dt>Quantity</dt>
-          <dd>{qty || 'Not chosen'}</dd>
-          <dt>Destination</dt>
-          <dd>{destination || 'Not chosen'}</dd>
-        </dl>
-        <p class="qhead">Questions this enquiry would ask Jada</p>
-        <ol>
-          {#each use.questions as q (q)}<li>{q}</li>{/each}
-          {#if destination === 'Outside Uganda'}<li>Is export to this destination possible, and on what terms?</li>{/if}
-        </ol>
-        <p class="fine">Preview only. Nothing is submitted and no supply terms are implied.</p>
-      </div>
+      <figure class="scene">
+        <img src={tableImage.src} alt={tableImage.alt} width="480" height="640" loading="lazy" />
+      </figure>
     </div>
   </div>
 </section>
@@ -158,45 +140,31 @@
     gap: 24px;
   }
 
+  .review {
+    align-self: flex-start;
+  }
+
   .scene {
     margin: 0;
+    position: sticky;
+    top: 90px;
   }
 
   .scene img {
     width: 100%;
     height: auto;
-    aspect-ratio: 16 / 10;
+    aspect-ratio: 4 / 5;
     object-fit: cover;
     object-position: 50% 40%;
   }
 
-  .scene figcaption {
-    margin-top: 10px;
-    font-size: 0.84rem;
-    color: var(--ink-soft);
-  }
-
-  .crosslink {
-    border-top: 1px solid var(--hair-strong);
-    padding-top: 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-start;
-  }
-
   .summary h3 {
-    font-size: 1.6rem;
+    font-size: 1.5rem;
     margin: 10px 0 16px;
   }
 
-  .qhead {
-    margin-top: 20px;
-    font-weight: 700;
-  }
-
   ol {
-    margin: 8px 0 0;
+    margin: 18px 0 0;
     padding-left: 1.2em;
   }
 
@@ -207,12 +175,24 @@
   .fine {
     font-size: 0.84rem;
     color: var(--ink-soft);
-    margin-top: 16px;
+    margin-top: 14px;
   }
 
   @media (max-width: 860px) {
     .grid {
       grid-template-columns: 1fr;
+    }
+    .scene {
+      position: static;
+    }
+    .scene img {
+      aspect-ratio: 16 / 10;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .review {
+      align-self: stretch;
     }
   }
 </style>

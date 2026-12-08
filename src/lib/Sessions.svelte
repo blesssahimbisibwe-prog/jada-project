@@ -15,75 +15,39 @@
 </script>
 
 <section id="sessions" class="section sessions" aria-labelledby="sessions-title">
-  <div class="wrap">
-    <div class="top">
-    <div class="masthead">
-      <p class="eyebrow">The Coffee Sessions <span class="tag">Proposed series</span></p>
-      <h2 id="sessions-title" class="section-title">Conversations about growing, building and selling in Uganda.</h2>
-      <p class="lede">
-        A proposed editorial series from Jada. Each issue puts one honest question to a founder, farmer or
-        builder over a cup of coffee.
-      </p>
-    </div>
-    <figure class="portrait">
-      <img src={holdingImage.src} alt={holdingImage.alt} width="495" height="619" loading="lazy" />
-      <figcaption><span class="tag ink">Jada photo</span> Jada's 250g bag.</figcaption>
-    </figure>
-    </div>
+  <div class="wrap top">
+    <div>
+      <p class="label"><span class="tag">Proposed series</span></p>
+      <h2 id="sessions-title" class="section-title">The Coffee Sessions</h2>
+      <p class="lede">Conversations about building a business in Uganda.</p>
 
-    <article class="issue" aria-labelledby="issue-title">
-      <div class="issue-meta">
-        <span class="tag">Proposed first issue</span>
+      <article class="issue" aria-labelledby="issue-title">
         <span class="num" aria-hidden="true">01</span>
-      </div>
-      <div class="issue-main">
         <h3 id="issue-title">What changed when we sold our first bag of coffee?</h3>
-        <p class="standfirst">
-          A sample of how the first issue could read: a short introduction and the questions it would ask.
-          The answers would come from a real interview, so none are written here.
-        </p>
-        <button
-          type="button"
-          class="btn"
-          aria-expanded={open}
-          aria-controls="issue-body"
-          onclick={() => (open = !open)}
-        >
+        <button type="button" class="btn" aria-expanded={open} aria-controls="issue-body" onclick={() => (open = !open)}>
           {open ? 'Close the sample issue' : 'Read the sample issue'}
         </button>
 
         {#if open}
           <div id="issue-body" class="issue-body" transition:slide={{ duration: dur(260) }}>
-            <h4>Introduction</h4>
             <p>
-              Every coffee business has a first sale. Before it, there is a bag, a price that feels like a guess and a
-              lot of hope. After it, something shifts. This issue would sit down with the people behind Jada to talk
-              about that moment and what it taught them about building a business in Uganda.
+              Every coffee business has a first sale. Before it, there is a bag, a price that feels like a guess and a lot
+              of hope. After it, something shifts. This issue would sit down with the people behind Jada to talk about that
+              moment and what it taught them about building a business in Uganda.
             </p>
-            <h4>Sample interview questions</h4>
+            <h4>Interview questions</h4>
             <ol>
               {#each questions as q (q)}<li>{q}</li>{/each}
             </ol>
-            <p class="note">Questions only. Answers will be added after a real conversation with Jada.</p>
+            <p class="note">Questions only. Answers would come from a real interview.</p>
           </div>
         {/if}
-      </div>
-    </article>
-
-    <div class="signup" aria-labelledby="signup-title">
-      <div>
-        <p class="eyebrow">Newsletter <span class="tag">Preview only</span></p>
-        <h3 id="signup-title">Get each issue when it is published.</h3>
-        <p class="fine">
-          This is how a signup could look once Jada chooses a mailing list. There is no form here, and no email is
-          collected.
-        </p>
-      </div>
-      <div class="mock" aria-hidden="true">
-        <span class="mock-input">your@email</span>
-        <span class="mock-btn">Subscribe</span>
-      </div>
+      </article>
     </div>
+
+    <figure class="portrait">
+      <img src={holdingImage.src} alt={holdingImage.alt} width="495" height="619" loading="lazy" />
+    </figure>
   </div>
 </section>
 
@@ -96,7 +60,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
     gap: clamp(24px, 5vw, 72px);
-    align-items: end;
+    align-items: start;
   }
 
   .portrait {
@@ -110,69 +74,39 @@
     object-fit: cover;
   }
 
-  .portrait figcaption {
-    margin-top: 10px;
-    font-size: 0.84rem;
-    color: var(--ink-soft);
-  }
-
-  .masthead .eyebrow {
-    display: flex;
-    gap: 10px;
-    align-items: center;
+  .label {
+    margin-bottom: 10px;
   }
 
   .issue {
-    display: grid;
-    grid-template-columns: 180px minmax(0, 1fr);
-    gap: clamp(20px, 4vw, 56px);
-    margin-top: clamp(36px, 6vw, 72px);
+    margin-top: clamp(32px, 5vw, 56px);
     border-top: 1px solid var(--ink);
-    padding-top: 28px;
-  }
-
-  .issue-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    align-items: flex-start;
+    padding-top: 24px;
+    max-width: 680px;
   }
 
   .num {
     font-family: var(--display);
     font-weight: 800;
-    font-size: 5rem;
+    font-size: 3rem;
     line-height: 1;
     color: var(--accent);
   }
 
-  .issue-main {
-    max-width: 680px;
-  }
-
-  .issue-main h3 {
-    font-size: clamp(1.8rem, 4vw, 3rem);
-  }
-
-  .standfirst {
-    margin: 16px 0 22px;
-    color: var(--ink-soft);
-    font-size: 1.08rem;
+  .issue h3 {
+    font-size: clamp(1.7rem, 3.6vw, 2.6rem);
+    margin: 10px 0 22px;
   }
 
   .issue-body {
-    margin-top: 28px;
+    margin-top: 24px;
     border-top: 1px solid var(--hair-strong);
-    padding-top: 24px;
+    padding-top: 20px;
   }
 
   .issue-body h4 {
     font-size: 1.1rem;
-    margin: 0 0 10px;
-  }
-
-  .issue-body p + h4 {
-    margin-top: 24px;
+    margin: 22px 0 10px;
   }
 
   .issue-body ol {
@@ -185,69 +119,18 @@
   }
 
   .note {
-    margin-top: 18px;
-    font-size: 0.88rem;
+    margin-top: 16px;
+    font-size: 0.86rem;
     color: var(--ink-soft);
-  }
-
-  .signup {
-    margin-top: clamp(40px, 6vw, 80px);
-    border-top: 1px solid var(--hair-strong);
-    padding-top: 28px;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 24px;
-    align-items: end;
-  }
-
-  .signup .eyebrow {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-  }
-
-  .signup h3 {
-    font-size: 1.5rem;
-    margin: 8px 0;
-  }
-
-  .fine {
-    font-size: 0.88rem;
-    color: var(--ink-soft);
-    max-width: 46ch;
-  }
-
-  .mock {
-    display: flex;
-    border: 1px dashed var(--hair-strong);
-    opacity: 0.7;
-  }
-
-  .mock-input {
-    flex: 1;
-    padding: 14px;
-    color: var(--ink-soft);
-  }
-
-  .mock-btn {
-    padding: 14px 18px;
-    border-left: 1px dashed var(--hair-strong);
-    font-weight: 700;
   }
 
   @media (max-width: 760px) {
-    .top,
-    .issue,
-    .signup {
+    .top {
       grid-template-columns: 1fr;
     }
-    .issue-meta {
-      flex-direction: row;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .num {
-      font-size: 3rem;
+    .portrait {
+      order: -1;
+      max-width: 260px;
     }
   }
 </style>
