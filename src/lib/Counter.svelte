@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { fade, fly } from 'svelte/transition'
+  import { fade, fly, slide } from 'svelte/transition'
   import { cubicOut } from 'svelte/easing'
   import { product, roasts, sizes, sizeById, roastById, roastFor, MAX_QTY, type SizeId, type RoastId } from './catalogue'
   import { order, loadUsual, saveUsual, forgetUsual, type Selection } from './state.svelte'
@@ -104,15 +104,18 @@
         {/each}
       </fieldset>
 
-      <fieldset class="chips roasts" disabled={!hasRoasts}>
-        <legend>Roast {#if !hasRoasts}<span class="tag ink">Listed for 500g</span>{/if}</legend>
+      <!-- Roasts only appear for sizes with listed variants (the 500g bag). -->
+      {#if hasRoasts}
+      <div class="roast-group" transition:slide={{ duration: dur(200) }}>
+      <fieldset class="chips roasts">
+        <legend>Roast</legend>
         {#each roasts as r (r.id)}
           <label class="chip">
             <input
               type="radio"
               name="roast"
               value={r.id}
-              checked={hasRoasts && order.roast === r.id}
+              checked={order.roast === r.id}
               onchange={() => selectRoast(r.id)}
             />
             <span>{r.label}</span>
@@ -135,11 +138,13 @@
           {/key}
         </div>
         <figcaption>
-          Illustrative, not Jada's beans. Photo:
+          Illustrative photo:
           <a href="https://commons.wikimedia.org/wiki/File:Coffee_Roast_Levels_4_-_The_Home_Roaster_Color_Chart.jpg" target="_blank" rel="noopener noreferrer">Michael Allen Smith</a>,
           <a href="https://creativecommons.org/licenses/by-sa/2.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 2.0</a>
         </figcaption>
       </figure>
+      </div>
+      {/if}
 
       <div class="buy-row">
         <div class="field">
@@ -328,13 +333,10 @@
     justify-content: center;
   }
 
-  .roasts:disabled .chip span {
-    opacity: 0.4;
-    border-style: dashed;
-  }
-
-  .roasts:disabled .chip input {
-    cursor: not-allowed;
+  .roast-group {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
 
   /* Fixed-size strip: photos crossfade inside it, nothing around it moves. */
@@ -394,10 +396,11 @@
     color: var(--ink-soft);
   }
 
-  /* Compact phone layout: product, sizes and the review action in the first screen. */
+  /* Phones: the campaign above carries the headline; this is the shop itself. */
   @media (max-width: 760px) {
     .counter {
-      padding-top: 14px;
+      padding: 8px 0 40px;
+      border-top: 1px solid var(--hair-strong);
     }
 
     .counter-grid {
@@ -406,78 +409,74 @@
     }
 
     .controls {
-      display: contents;
+      gap: 16px;
     }
 
-    h1 {
-      order: 1;
-      font-size: 2.15rem;
-      margin: 0;
+    h1,
+    .marking-box {
+      display: none;
     }
+
     .stage {
-      order: 2;
-      height: 252px;
-    }
-    .sizes {
-      order: 3;
-      margin-top: 12px;
-    }
-    .roasts {
-      order: 4;
-      margin-top: 12px;
-    }
-    .strip {
-      order: 5;
-      margin-top: 12px;
-    }
-    .buy-row {
-      order: 6;
-      margin-top: 12px;
-      padding-top: 12px;
-      flex-wrap: nowrap;
-    }
-    .usual {
-      order: 7;
-      margin-top: 6px;
+      height: 210px;
     }
 
     .bag-box {
-      height: 226px;
-      margin-bottom: 16px;
+      height: 190px;
+      margin-bottom: 14px;
     }
+
     .shelf {
-      bottom: 16px;
+      bottom: 14px;
       right: -100vw;
     }
+
     .chips legend,
     .field-label {
       margin-bottom: 6px;
     }
+
     .sizes {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
     }
+
     .roasts {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
     }
+
     .sizes legend,
     .roasts legend {
       grid-column: 1 / -1;
     }
+
     .sizes .chip span,
     .roasts .chip span {
       width: 100%;
       min-width: 0;
+      min-height: 48px;
     }
+
     .strip-frame {
       aspect-ratio: 5 / 1;
     }
+
     .strip figcaption {
-      font-size: 0.66rem;
+      font-size: 0.7rem;
     }
+
+    .buy-row {
+      flex-wrap: nowrap;
+      padding-top: 16px;
+    }
+
     .review {
       min-width: 0;
+    }
+
+    .usual {
+      margin-top: -6px;
     }
   }
 </style>

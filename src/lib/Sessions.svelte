@@ -130,7 +130,14 @@
     }
     .portrait {
       order: -1;
-      max-width: 260px;
+      margin: 0 calc(-1 * var(--gutter));
+    }
+    .portrait img {
+      aspect-ratio: 4 / 3;
+      object-position: 50% 25%;
+    }
+    .issue .btn {
+      width: 100%;
     }
   }
 </style>

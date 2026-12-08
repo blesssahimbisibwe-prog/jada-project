@@ -110,15 +110,17 @@
         {/each}
       </fieldset>
 
-      <fieldset class="chips" disabled={!roast}>
-        <legend>Roast {#if !roast}<span class="tag ink">Listed for 500g</span>{/if}</legend>
-        {#each roasts as r (r.id)}
-          <label class="chip">
-            <input type="radio" name="slip-roast" checked={!!roast && order.roast === r.id} onchange={() => (order.roast = r.id as RoastId)} />
-            <span>{r.label}</span>
-          </label>
-        {/each}
-      </fieldset>
+      {#if current.roasts.length}
+        <fieldset class="chips">
+          <legend>Roast</legend>
+          {#each roasts as r (r.id)}
+            <label class="chip">
+              <input type="radio" name="slip-roast" checked={order.roast === r.id} onchange={() => (order.roast = r.id as RoastId)} />
+              <span>{r.label}</span>
+            </label>
+          {/each}
+        </fieldset>
+      {/if}
 
       <div class="field">
         <label class="field-label" for="slip-qty">Quantity</label>
@@ -243,11 +245,6 @@
   .notice {
     font-weight: 700;
     color: var(--accent);
-  }
-
-  fieldset:disabled .chip span {
-    opacity: 0.4;
-    border-style: dashed;
   }
 
   .wa {

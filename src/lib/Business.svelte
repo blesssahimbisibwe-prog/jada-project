@@ -55,6 +55,7 @@
   let qty = $state('')
   let destination = $state('')
   let reviewed = $state(false)
+  let started = $state(false)
 
   const use = $derived(uses.find((u) => u.id === useId) ?? uses[0])
 
@@ -64,12 +65,19 @@
   }
 </script>
 
-<section id="business" class="section" aria-labelledby="business-title">
+<section id="business" class="section stop dark" aria-labelledby="business-title">
   <div class="wrap">
-    <h2 id="business-title" class="section-title">Coffee for your business.</h2>
-
     <div class="grid">
-      <div class="inputs">
+      <figure class="scene">
+        <img src={tableImage.src} alt={tableImage.alt} width="480" height="640" loading="lazy" />
+      </figure>
+
+      <div class="content">
+      <h2 id="business-title" class="section-title">Coffee for your business.</h2>
+      {#if !started}
+        <button type="button" class="btn light start" onclick={() => (started = true)}>Start an enquiry</button>
+      {:else}
+      <div class="inputs sheet" transition:slide={{ duration: dur(220) }}>
         <fieldset class="chips">
           <legend>Intended use</legend>
           {#each uses as u (u.id)}
@@ -117,18 +125,51 @@
           </div>
         {/if}
       </div>
-
-      <figure class="scene">
-        <img src={tableImage.src} alt={tableImage.alt} width="480" height="640" loading="lazy" />
-      </figure>
+      {/if}
+      </div>
     </div>
   </div>
 </section>
 
 <style>
+  .dark {
+    background: var(--ink);
+    color: var(--ivory);
+    border-top: 0;
+  }
+
+  .content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .start {
+    margin-top: 28px;
+  }
+
+  .btn.light {
+    border-color: var(--ivory);
+    color: var(--ivory);
+  }
+
+  .btn.light:hover {
+    background: var(--ivory);
+    color: var(--ink);
+  }
+
+  /* The revealed form sits on an ivory sheet so chips keep their contrast. */
+  .sheet {
+    margin-top: 28px;
+    background: var(--ivory);
+    color: var(--ink);
+    padding: clamp(18px, 3vw, 28px);
+    align-self: stretch;
+  }
+
   .grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
     gap: clamp(28px, 5vw, 72px);
     margin-top: clamp(28px, 5vw, 56px);
     align-items: start;
@@ -184,6 +225,13 @@
     }
     .scene {
       position: static;
+      margin: 0 calc(-1 * var(--gutter));
+    }
+    .start {
+      align-self: stretch;
+    }
+    .grid {
+      margin-top: 0;
     }
     .scene img {
       aspect-ratio: 16 / 10;

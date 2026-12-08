@@ -6,9 +6,19 @@
   import Business from './lib/Business.svelte'
   import Sessions from './lib/Sessions.svelte'
   import Sourcing from './lib/Sourcing.svelte'
+  import Campaign from './lib/Campaign.svelte'
   import { logoImage } from './lib/catalogue'
 
   let slipOpen = $state(false)
+  let menuOpen = $state(false)
+  let menuButton = $state<HTMLButtonElement | null>(null)
+
+  function onKeydown(e: KeyboardEvent) {
+    if (e.key === 'Escape' && menuOpen) {
+      menuOpen = false
+      menuButton?.focus()
+    }
+  }
   let returnFocus: HTMLElement | null = null
 
   function openSlip(trigger: HTMLElement) {
@@ -31,6 +41,8 @@
   ]
 </script>
 
+<svelte:window onkeydown={onKeydown} />
+
 <a class="skip" href="#counter">Skip to the coffee counter</a>
 
 <div class="page" inert={slipOpen}>
@@ -40,10 +52,20 @@
         <img class="logo" src={logoImage.src} alt="" width="424" height="223" />
       </a>
       <span class="concept-label">Independent redesign concept</span>
-      <nav aria-label="Sections">
+      <button
+        type="button"
+        class="menu-button"
+        aria-expanded={menuOpen}
+        aria-controls="site-nav"
+        bind:this={menuButton}
+        onclick={() => (menuOpen = !menuOpen)}
+      >
+        {menuOpen ? 'Close' : 'Menu'}
+      </button>
+      <nav id="site-nav" aria-label="Sections" class:open={menuOpen}>
         <ul>
           {#each nav as item (item.href)}
-            <li><a href={item.href}>{item.label}</a></li>
+            <li><a href={item.href} onclick={() => (menuOpen = false)}>{item.label}</a></li>
           {/each}
         </ul>
       </nav>
@@ -51,6 +73,7 @@
   </header>
 
   <main>
+    <Campaign />
     <Counter onReview={openSlip} />
     <Gifting />
     <Business />
@@ -171,36 +194,75 @@
     color: var(--ink);
   }
 
+  .menu-button {
+    display: none;
+  }
+
+  /* Phones: slim one-row header with a Menu button. */
   @media (max-width: 760px) {
+    .site-header {
+      position: sticky;
+    }
     .bar {
-      flex-wrap: wrap;
-      gap: 4px 10px;
-      min-height: 0;
-      padding-top: 8px;
+      position: relative;
+      gap: 10px;
+      min-height: 56px;
     }
     .logo {
       height: 34px;
     }
     .concept-label {
-      font-size: 0.62rem;
+      border: 0;
+      padding: 0;
+      color: var(--ink-soft);
+      font-size: 0.68rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-transform: none;
+      line-height: 1.2;
+      max-width: 9.5em;
+    }
+    .menu-button {
+      display: inline-flex;
+      align-items: center;
       margin-left: auto;
+      min-height: 44px;
+      min-width: 72px;
+      justify-content: center;
+      padding: 0 14px;
+      border: 1px solid var(--ink);
+      border-radius: var(--radius);
+      background: transparent;
+      font-weight: 700;
+      cursor: pointer;
     }
     nav {
-      margin-left: 0;
-      width: 100%;
-      overflow-x: auto;
-      border-top: 1px solid var(--hair);
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--ivory);
+      border-bottom: 1px solid var(--ink);
+    }
+    nav.open {
+      display: block;
     }
     nav ul {
+      flex-direction: column;
       gap: 0;
+      padding: 4px var(--gutter) 12px;
+    }
+    nav li + li {
+      border-top: 1px solid var(--hair);
     }
     nav a {
-      padding: 0 10px;
-      min-height: 40px;
-      font-size: 0.95rem;
-    }
-    nav li:first-child a {
-      padding-left: 0;
+      width: 100%;
+      min-height: 52px;
+      padding: 0;
+      font-family: var(--display);
+      font-size: 1.3rem;
+      font-weight: 700;
     }
   }
 </style>

@@ -6,24 +6,44 @@ domain, DNS, email and website are untouched.
 
 ## What is in it
 
-One page with anchor navigation (no client routes, so GitHub Pages refreshes never 404):
+One page with anchor navigation (no client routes, so GitHub Pages refreshes never 404).
 
-1. **Shop Coffee** (`#counter`): bag rising from behind the shelf on first load, 250g / 500g / 1kg,
-   roast (Medium or Dark, offered only for the 500g bag, as historically listed) with a crossfading bean
-   strip, quantity, and "Review order", which opens an accessible counter-slip drawer with an editable summary
-   and the WhatsApp message the site *could* prepare (never opened or sent). "Save my usual" stores size, roast
-   and quantity in `localStorage`, with Restore and Forget.
-2. **Gifting** (`#gifting`): "Send a gift" or "Gift a team". Only the chosen path's fields show; the summary
-   appears on "Review gift enquiry". "Try a 30-hamper example" fills the team path and shows an editable draft.
-3. **Jada for Business** (`#business`): use, quantity and destination; summary on "Review enquiry", different
-   per use case.
-4. **The Coffee Sessions** (`#sessions`): proposed series; the sample issue (introduction and questions only)
-   opens on "Read the sample issue".
+**Phones (up to 760 px) open with a campaign screen:** slim header (logo, quiet concept label, Menu button),
+"Good coffee. Grown here.", a large concept 500g pack cropped by a block of Jada red (from the red gift bag),
+and one red button, "Shop the 500g bag". It selects 500g and scrolls to the configurator with focus on the
+size, so Medium and Dark can be tried at once. Desktop keeps the counter as its first screen.
+
+1. **Shop** (`#counter`): drawn bags to scale per size, size, roast, quantity and "Review order" together.
+   Roast (Medium, Dark) only appears for the 500g bag, the one size with listed variants; a fixed-size bean
+   strip crossfades with it. The review drawer is an editable counter slip with the WhatsApp message the
+   site *could* prepare, never opened or sent, and "Preview only. No order is sent." "Save my usual" keeps
+   size, roast and quantity in `localStorage`, with Restore and Forget.
+2. **Gifting** (`#gifting`): headline, illustrative hamper on Jada red, one action ("Plan a gift"). That
+   reveals "Send a gift" or "Gift a team", only the chosen path's fields, and a summary on "Review gift
+   enquiry". "Try a 30-hamper example" fills the team path. The editable summary grows with its text, with
+   no scroll box inside the page.
+3. **Jada for Business** (`#business`): dark stop with a photo and one action ("Start an enquiry"), which
+   opens use, quantity and destination on an ivory sheet; summary on "Review enquiry", different per use.
+4. **The Coffee Sessions** (`#sessions`): proposed series; the sample issue opens on "Read the sample issue".
 5. **Sourcing** (`#sourcing`): one verified sentence.
 
-Motion is CSS and Svelte transitions only, and everything is instant under `prefers-reduced-motion`.
+Motion is CSS and Svelte transitions only (bag rise, pack settle, roast crossfade, reveals), all instant
+under `prefers-reduced-motion`.
 
-The draft catalogue lives in one typed file: `src/lib/catalogue.ts`. Image provenance is in `ASSETS.md`.
+### Notes kept off the public page
+
+- The counter bags and hamper are illustrations, marked on the artwork; no Jada label was redrawn.
+- The bean strip is a stock photo, not Jada's beans or a calibrated roast comparison (credit shown).
+- Roast options are hidden, not disabled, for 250g and 1kg because only the 500g bag had roasts listed.
+- Gift and business summaries are drafts in the browser; nothing is submitted anywhere.
+- The two portrait photos were supplied by the requester and still need Jada's approval and the consent of
+  the people pictured.
+
+### Desktop
+
+Desktop has not been approved. The mobile-first revision changed it only where components are shared:
+roast controls are hidden for sizes without listed roasts, and Gifting, Business and Sessions now open with
+headline, image and one action (Business on a dark band). The desktop hero and header are otherwise as before.
 
 ## Stack
 

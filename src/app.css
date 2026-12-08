@@ -166,6 +166,15 @@ textarea {
   border-color: var(--accent-ink);
 }
 
+.btn.solid {
+  background: var(--ink);
+  color: var(--ivory);
+}
+
+.btn.solid:hover {
+  background: #000;
+}
+
 .btn.quiet {
   border-color: transparent;
   text-decoration: underline;

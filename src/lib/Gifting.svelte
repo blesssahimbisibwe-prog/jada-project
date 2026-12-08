@@ -21,6 +21,7 @@
   let teamSize = $state<SizeId>('250g')
   let teamReviewed = $state(false)
   let editedQuote = $state<string | null>(null)
+  let started = $state(false)
 
   const minDate = new Date().toISOString().slice(0, 10)
 
@@ -82,11 +83,8 @@
   )
 </script>
 
-<section id="gifting" class="section" aria-labelledby="gifting-title">
+<section id="gifting" class="section stop" aria-labelledby="gifting-title">
   <div class="wrap">
-    <h2 id="gifting-title" class="section-title">Give Ugandan coffee.</h2>
-    <p class="lede">For one person or a whole team.</p>
-
     <div class="grid">
       <figure class="hamper">
         <img src={hamperImage.src} alt={hamperImage.alt} width="480" height="360" loading="lazy" data-testid="hamper-image" />
@@ -94,6 +92,16 @@
       </figure>
 
       <div class="flow">
+        <div class="intro">
+          <h2 id="gifting-title" class="section-title">Give Ugandan coffee.</h2>
+          <p class="lede">For one person or a whole team.</p>
+          {#if !started}
+            <button type="button" class="btn solid start" onclick={() => (started = true)}>Plan a gift</button>
+          {/if}
+        </div>
+
+        {#if started}
+        <div class="flow-body" transition:slide={{ duration: dur(220) }}>
         <div class="paths" role="group" aria-label="Choose a gifting path">
           <button type="button" class="path" aria-pressed={ui.giftMode === 'single'} onclick={() => setMode('single')}>Send a gift</button>
           <button type="button" class="path" aria-pressed={ui.giftMode === 'team'} onclick={() => setMode('team')}>Gift a team</button>
@@ -186,7 +194,7 @@
                 <textarea
                   id="quote-text"
                   class="input quote-text"
-                  rows="13"
+                  rows="16"
                   value={quoteText}
                   oninput={(e) => (editedQuote = (e.currentTarget as HTMLTextAreaElement).value)}
                   data-testid="quote-text"
@@ -196,6 +204,8 @@
               </div>
             {/if}
           </div>
+        {/if}
+        </div>
         {/if}
       </div>
     </div>
@@ -217,10 +227,29 @@
     top: 90px;
   }
 
+  /* The hamper sits on a block of Jada red, like the campaign opening. */
   .hamper img {
     width: 100%;
     height: auto;
-    background: var(--ivory-deep);
+    background: var(--accent);
+    padding: 8%;
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+
+  .start {
+    margin-top: 24px;
+  }
+
+  .flow-body {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
   }
 
   figcaption {
@@ -283,9 +312,13 @@
     gap: 12px;
   }
 
+  /* Grows with its content: no scroll box inside the page. */
   .quote-text {
     width: 100%;
     min-height: 300px;
+    field-sizing: content;
+    resize: none;
+    overflow: hidden;
   }
 
   .fine {
@@ -296,9 +329,17 @@
   @media (max-width: 860px) {
     .grid {
       grid-template-columns: 1fr;
+      margin-top: 0;
     }
     .hamper {
       position: static;
+      margin: 0 calc(-1 * var(--gutter));
+    }
+    .hamper figcaption {
+      padding: 0 var(--gutter);
+    }
+    .start {
+      align-self: stretch;
     }
   }
 
